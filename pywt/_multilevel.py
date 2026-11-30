@@ -784,11 +784,16 @@ def coeffs_to_array(coeffs, padding=0, axes=None):
             slice_array = [slice(None), ] * ndim
             for i, let in enumerate(key):
                 ax_i = axes[i]  # axis corresponding to this transform index
+                if ax_i < 0:
+                    ax_i += ndim
+                spatial_ax = ndim - 1 - ax_i
+                if ndim_transform < ndim:
+                    spatial_ax = ax_i
                 if let == 'a':
-                    slice_array[ax_i] = slice(d.shape[ax_i])
+                    slice_array[spatial_ax] = slice(d.shape[spatial_ax])
                 elif let == 'd':
-                    slice_array[ax_i] = slice(a_shape[ax_i],
-                                              a_shape[ax_i] + d.shape[ax_i])
+                    slice_array[spatial_ax] = slice(a_shape[spatial_ax],
+                                                    a_shape[spatial_ax] + d.shape[spatial_ax])
                 else:
                     raise ValueError(f"unexpected letter: {let}")
             slice_array = tuple(slice_array)
