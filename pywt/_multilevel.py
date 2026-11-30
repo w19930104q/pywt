@@ -109,7 +109,7 @@ def wavedec(data, wavelet, mode='symmetric', level=None, axis=-1):
     return coeffs_list
 
 
-def waverec(coeffs, wavelet, mode='symmetric', axis=-1):
+def waverec(coeffs, wavelet, mode='symmetric', axis=-1, original_data_len=None):
     """
     Multilevel 1D Inverse Discrete Wavelet Transform.
 
@@ -124,6 +124,11 @@ def waverec(coeffs, wavelet, mode='symmetric', axis=-1):
     axis: int, optional
         Axis over which to compute the inverse DWT. If not given, the
         last axis is used.
+
+    original_data_len : int, optional
+        Original data length before decomposition. When provided together
+        with mode ``periodization``, the reconstructed signal is trimmed
+        to this length if the reconstruction exceeds it.
 
     Notes
     -----
@@ -173,6 +178,16 @@ def waverec(coeffs, wavelet, mode='symmetric', axis=-1):
                 raise AxisError("Axis greater than coefficient dimensions")
         a = idwt(a, d, wavelet, mode, axis)
 
+
+    # For periodization mode, when the original signal had odd length, the
+    # pad function promotes to even length by duplicating the last sample.
+    # The reconstruction then has one extra sample.  Trim it back.
+    if (mode in ("periodization", "periodic") and
+            original_data_len is not None and
+            a.shape[axis] > original_data_len):
+        ax = axis if axis >= 0 else a.ndim + axis
+        a = a[tuple(slice(original_data_len) if idx == ax else slice(None)
+                  for idx in range(a.ndim))]
     return a
 
 
