@@ -141,7 +141,7 @@ def swt(data, wavelet, level=None, start_level=0, axis=-1,
     return ret
 
 
-def iswt(coeffs, wavelet, norm=False, axis=-1):
+def iswt(coeffs, wavelet, norm=False, axis=-1, start_level=0):
     """
     Multilevel 1D inverse discrete stationary wavelet transform.
 
@@ -160,6 +160,12 @@ def iswt(coeffs, wavelet, norm=False, axis=-1):
         Controls the normalization used by the inverse transform. This must
         be set equal to the value that was used by ``pywt.swt`` to preserve the
         energy of a round-trip transform.
+    start_level : int, optional
+        The level at which the decomposition began in ``pywt.swt``. This must
+        be set equal to the value that was used by ``pywt.swt`` (default: 0).
+    axis: int, optional
+        Axis over which to compute the inverse SWT. If not given, the
+        last axis is used.
 
     Returns
     -------
@@ -182,7 +188,8 @@ def iswt(coeffs, wavelet, norm=False, axis=-1):
             coeffs_nd = [cA] + [{'d': d} for d in coeffs[1:]]
         else:
             coeffs_nd = [{'a': a, 'd': d} for a, d in coeffs]
-        return iswtn(coeffs_nd, wavelet, axes=(axis,), norm=norm)
+        return iswtn(coeffs_nd, wavelet, axes=(axis,), norm=norm,
+                     start_level=start_level)
     elif axis != 0 and axis != -1:
         raise AxisError("Axis greater than data dimensions")
 
@@ -202,7 +209,7 @@ def iswt(coeffs, wavelet, norm=False, axis=-1):
         wavelet = _rescale_wavelet_filterbank(wavelet, np.sqrt(2))
     mode = Modes.from_object('periodization')
     for j in range(num_levels, 0, -1):
-        step_size = int(pow(2, j-1))
+        step_size = int(pow(2, start_level + j - 1))
         last_index = step_size
         if trim_approx:
             cD = coeffs[-j]
@@ -352,7 +359,7 @@ def swt2(data, wavelet, level, start_level=0, axes=(-2, -1),
     return ret
 
 
-def iswt2(coeffs, wavelet, norm=False, axes=(-2, -1)):
+def iswt2(coeffs, wavelet, norm=False, axes=(-2, -1), start_level=0):
     """
     Multilevel 2D inverse discrete stationary wavelet transform.
 
@@ -384,6 +391,12 @@ def iswt2(coeffs, wavelet, norm=False, axes=(-2, -1)):
         Controls the normalization used by the inverse transform. This must
         be set equal to the value that was used by ``pywt.swt2`` to preserve
         the energy of a round-trip transform.
+    start_level : int, optional
+        The level at which the decomposition began in ``pywt.swt2``. This must
+        be set equal to the value that was used by ``pywt.swt2`` (default: 0).
+    axes : 2-tuple of ints, optional
+        Axes over which to compute the inverse SWT. The default is
+        ``(-2, -1)``.
 
     Returns
     -------
@@ -414,7 +427,8 @@ def iswt2(coeffs, wavelet, norm=False, axes=(-2, -1)):
         else:
             coeffs_nd = [{'aa': a, 'da': h, 'ad': v, 'dd': d}
                          for a, (h, v, d) in coeffs]
-        return iswtn(coeffs_nd, wavelet, axes=axes, norm=norm)
+        return iswtn(coeffs_nd, wavelet, axes=axes, norm=norm,
+                     start_level=start_level)
 
     if trim_approx:
         coeffs = coeffs[1:]
@@ -435,7 +449,7 @@ def iswt2(coeffs, wavelet, norm=False, axes=(-2, -1)):
                     for wav in wavelets]
 
     for j in range(num_levels):
-        step_size = int(pow(2, num_levels-j-1))
+        step_size = int(pow(2, start_level + num_levels - j - 1))
         last_index = step_size
         if trim_approx:
             (cH, cV, cD) = coeffs[j]
@@ -622,7 +636,7 @@ def swtn(data, wavelet, level, start_level=0, axes=None, trim_approx=False,
     return ret
 
 
-def iswtn(coeffs, wavelet, axes=None, norm=False):
+def iswtn(coeffs, wavelet, axes=None, norm=False, start_level=0):
     """
     Multilevel nD inverse discrete stationary wavelet transform.
 
@@ -641,6 +655,9 @@ def iswtn(coeffs, wavelet, axes=None, norm=False):
         Controls the normalization used by the inverse transform. This must
         be set equal to the value that was used by ``pywt.swtn`` to preserve
         the energy of a round-trip transform.
+    start_level : int, optional
+        The level at which the decomposition began in ``pywt.swtn``. This must
+        be set equal to the value that was used by ``pywt.swtn`` (default: 0).
 
     Returns
     -------
@@ -698,10 +715,10 @@ def iswtn(coeffs, wavelet, axes=None, norm=False):
     odd_even_slices = [slice(None), ]*ndim
 
     for j in range(num_levels):
-        step_size = int(pow(2, num_levels-j-1))
+        step_size = int(pow(2, start_level + num_levels - j - 1))
         last_index = step_size
         if not trim_approx:
-            a = coeffs[j].pop('a'*ndim_transform)  # will restore later
+            a = coeffs[j].pop('a'*ndim_transform)
         details = coeffs[j]
         # make sure dtype matches the coarsest level approximation coefficients
         common_dtype = np.result_type(*(
