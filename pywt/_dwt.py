@@ -181,7 +181,7 @@ def dwt(data, wavelet, mode='symmetric', axis=-1):
     return (cA, cD)
 
 
-def idwt(cA, cD, wavelet, mode='symmetric', axis=-1):
+def idwt(cA, cD, wavelet, mode='symmetric', axis=-1, correct_size=None):
     """
     idwt(cA, cD, wavelet, mode='symmetric', axis=-1)
 
@@ -202,6 +202,14 @@ def idwt(cA, cD, wavelet, mode='symmetric', axis=-1):
     axis: int, optional
         Axis over which to compute the inverse DWT. If not given, the
         last axis is used.
+    correct_size : int, optional
+        If provided, the output will be trimmed along `axis` to exactly
+        this length. This is useful for shape-preserving roundtrips when
+        the original signal length along the transformed axis is odd.
+        For even-length signals, the default reconstruction length
+        already matches the original. If ``correct_size`` is greater
+        than the reconstructed length, a ``ValueError`` is raised.
+
 
     Returns
     -------
@@ -271,6 +279,16 @@ def idwt(cA, cD, wavelet, mode='symmetric', axis=-1):
     else:
         rec = idwt_axis(cA, cD, wavelet, mode, axis=axis)
 
+
+    if correct_size is not None:
+        if rec.shape[axis] > correct_size:
+            indices = [slice(None)] * rec.ndim
+            indices[axis] = slice(0, correct_size)
+            rec = rec[tuple(indices)]
+        elif rec.shape[axis] < correct_size:
+            raise ValueError(
+                "correct_size is larger than the reconstructed length "
+                f"({correct_size} > {rec.shape[axis]}).")
     return rec
 
 

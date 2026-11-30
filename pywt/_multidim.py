@@ -71,7 +71,7 @@ def dwt2(data, wavelet, mode='symmetric', axes=(-2, -1)):
     return coefs['aa'], (coefs['da'], coefs['ad'], coefs['dd'])
 
 
-def idwt2(coeffs, wavelet, mode='symmetric', axes=(-2, -1)):
+def idwt2(coeffs, wavelet, mode='symmetric', axes=(-2, -1), correct_sizes=None):
     """
     2-D Inverse Discrete Wavelet Transform.
 
@@ -112,7 +112,7 @@ def idwt2(coeffs, wavelet, mode='symmetric', axes=(-2, -1)):
         raise ValueError("Expected 2 axes")
 
     coeffs = {'aa': LL, 'da': HL, 'ad': LH, 'dd': HH}
-    return idwtn(coeffs, wavelet, mode, axes)
+    return idwtn(coeffs, wavelet, mode, axes, correct_sizes=correct_sizes)
 
 
 def dwtn(data, wavelet, mode='symmetric', axes=None):
@@ -211,7 +211,7 @@ def _fix_coeffs(coeffs):
     return {k: np.asarray(v) for k, v in coeffs.items()}
 
 
-def idwtn(coeffs, wavelet, mode='symmetric', axes=None):
+def idwtn(coeffs, wavelet, mode='symmetric', axes=None, correct_sizes=None):
     """
     Single-level n-dimensional Inverse Discrete Wavelet Transform.
 
@@ -234,6 +234,13 @@ def idwtn(coeffs, wavelet, mode='symmetric', axes=None):
 
         For the most accurate reconstruction, the axes should be provided in
         the same order as they were provided to ``dwtn``.
+
+    correct_sizes : dict, optional
+        Dictionary mapping axis indices to the expected output length
+        along that axis. This enables shape-preserving roundtrips when
+        the original signal length along a transformed axis is odd.
+        For even-length signals, the default reconstruction length
+        already matches the original.
 
     Returns
     -------
@@ -297,4 +304,19 @@ def idwtn(coeffs, wavelet, mode='symmetric', axes=None):
             new_coeffs[key] = idwt_axis(L, H, wav, mode, axis)
         coeffs = new_coeffs
 
+
+    if correct_sizes is not None:
+        result = coeffs[""]
+        for ax, size in correct_sizes.items():
+            if ax < 0:
+                ax = ax + result.ndim
+            if result.shape[ax] > size:
+                indices = [slice(None)] * result.ndim
+                indices[ax] = slice(0, size)
+                result = result[tuple(indices)]
+            elif result.shape[ax] < size:
+                raise ValueError(
+                    f"correct_sizes[{ax}] is larger than the reconstructed length "
+                    f"({size} > {result.shape[ax]}).")
+        return result
     return coeffs['']
